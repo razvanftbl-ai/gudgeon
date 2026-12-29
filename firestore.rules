@@ -1,0 +1,289 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSlug(slug) {
+      return slug is string
+        && slug.size() >= 2
+        && slug.size() <= 60
+        && slug.matches('^[a-z0-9]+(-[a-z0-9]+)*$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidRole(role) {
+      return role is string && role in [
+        'founder_owner',
+        'ceo',
+        'manager',
+        'sales_marketing',
+        'customer_support',
+        'other'
+      ];
+    }
+
+    function isValidBusinessLanguage(lang) {
+      return lang is string && lang in ['de', 'en', 'es', 'it', 'ru', 'pt'];
+    }
+
+    function isValidVoiceId(voiceId) {
+      return voiceId is string && voiceId in [
+        'Kore',
+        'Zephyr',
+        'Aoede',
+        'Puck',
+        'Charon',
+        'Fenrir'
+      ];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'onboardingComplete', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'name', 'role', 'businessLanguage', 'onboardingComplete', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && data.uid.size() >= 1
+        && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.onboardingComplete is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && (!('name' in data) || (data.name is string && data.name.size() >= 1 && data.name.size() <= 100))
+        && (!('role' in data) || isValidRole(data.role))
+        && (!('businessLanguage' in data) || isValidBusinessLanguage(data.businessLanguage))
+        && (
+          data.onboardingComplete == false
+          || ('name' in data && 'role' in data && 'businessLanguage' in data)
+        );
+    }
+
+    function isValidRobot(data, userId, robotId) {
+      return data.keys().hasAll([
+          'id',
+          'uid',
+          'name',
+          'description',
+          'languageCode',
+          'voiceId',
+          'voiceName',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'uid',
+          'name',
+          'description',
+          'languageCode',
+          'voiceId',
+          'voiceName',
+          'phoneCountryCode',
+          'phoneNumber',
+          'phoneConnected',
+          'sourceUrl',
+          'conversation',
+          'isActive',
+          'slug',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string
+        && data.id.size() >= 1
+        && data.id.size() <= 128
+        && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.id == robotId
+        && data.uid is string
+        && data.uid.size() >= 1
+        && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 100
+        && data.description is string
+        && data.description.size() >= 1
+        && data.description.size() <= 4000
+        && isValidBusinessLanguage(data.languageCode)
+        && isValidVoiceId(data.voiceId)
+        && data.voiceName is string
+        && data.voiceName.size() >= 1
+        && data.voiceName.size() <= 40
+        && (!('phoneCountryCode' in data) || (data.phoneCountryCode is string && data.phoneCountryCode.matches('^\\+[0-9]{1,5}$')))
+        && (!('phoneNumber' in data) || (data.phoneNumber is string && data.phoneNumber.size() <= 32))
+        && (!('phoneConnected' in data) || data.phoneConnected == false)
+        && (!('sourceUrl' in data) || (data.sourceUrl is string && data.sourceUrl.size() <= 500))
+        && (!('conversation' in data) || (data.conversation is list && data.conversation.size() <= 100))
+        && (!('isActive' in data) || data.isActive is bool)
+        && (!('slug' in data) || isValidSlug(data.slug))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublicCall(data, slug) {
+      return data.keys().hasAll([
+          'slug',
+          'ownerUid',
+          'robotId',
+          'companyName',
+          'description',
+          'languageCode',
+          'voiceId',
+          'isActive',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'slug',
+          'ownerUid',
+          'robotId',
+          'companyName',
+          'description',
+          'languageCode',
+          'voiceId',
+          'isActive',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidSlug(slug)
+        && data.slug == slug
+        && isValidId(data.ownerUid)
+        && data.ownerUid == request.auth.uid
+        && isValidId(data.robotId)
+        && data.companyName is string
+        && data.companyName.size() >= 1
+        && data.companyName.size() <= 100
+        && data.description is string
+        && data.description.size() >= 1
+        && data.description.size() <= 4000
+        && isValidBusinessLanguage(data.languageCode)
+        && isValidVoiceId(data.voiceId)
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'role', 'businessLanguage', 'onboardingComplete', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(userId) && isOwner(userId);
+
+      match /robots/{robotId} {
+        allow get: if isSignedIn() && isValidId(userId) && isOwner(userId) && isValidId(robotId);
+        allow list: if isSignedIn() && isValidId(userId) && isOwner(userId);
+
+        allow create: if isSignedIn()
+          && isValidId(userId)
+          && isOwner(userId)
+          && isValidId(robotId)
+          && isValidRobot(incoming(), userId, robotId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isSignedIn()
+          && isValidId(userId)
+          && isOwner(userId)
+          && isValidId(robotId)
+          && isValidRobot(incoming(), userId, robotId)
+          && incoming().id == existing().id
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name',
+            'description',
+            'languageCode',
+            'voiceId',
+            'voiceName',
+            'phoneCountryCode',
+            'phoneNumber',
+            'phoneConnected',
+            'sourceUrl',
+            'conversation',
+            'isActive',
+            'slug',
+            'updatedAt'
+          ]);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isOwner(userId) && isValidId(robotId);
+      }
+    }
+
+    // Public call link registry keyed by unique lowercase slug.
+    // Never stores owner email, profile, phone number, or saved chat history.
+    // Listing is strictly disabled to prevent slug enumeration.
+    match /publicCalls/{slug} {
+      allow get: if isValidSlug(slug);
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidSlug(slug)
+        && isValidPublicCall(incoming(), slug)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isValidSlug(slug)
+        && existing().ownerUid == request.auth.uid
+        && isValidPublicCall(incoming(), slug)
+        && incoming().slug == existing().slug
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().robotId == existing().robotId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'companyName',
+          'description',
+          'languageCode',
+          'voiceId',
+          'isActive',
+          'updatedAt'
+        ]);
+
+      allow delete: if isSignedIn()
+        && isValidSlug(slug)
+        && existing().ownerUid == request.auth.uid;
+    }
+  }
+}

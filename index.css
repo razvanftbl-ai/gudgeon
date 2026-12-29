@@ -1,0 +1,193 @@
+@import "tailwindcss";
+
+:root {
+  --ease-smooth: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-enter: 280ms;
+  --duration-exit: 200ms;
+  --duration-ui: 200ms;
+}
+
+@layer base {
+  *, *::before, *::after {
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  body {
+    background-color: #f5f5f5;
+    color: #1d1c1c;
+    font-weight: 400;
+    margin: 0;
+    padding: 0;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4, h5, h6, button, input, textarea {
+    font-weight: 400;
+  }
+}
+
+@keyframes gudgeon-screen-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes gudgeon-screen-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) scale(0.99);
+  }
+}
+
+@keyframes gudgeon-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes gudgeon-backdrop-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes gudgeon-modal-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes gudgeon-modal-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.97);
+  }
+}
+
+.motion-screen-enter {
+  animation: gudgeon-screen-in var(--duration-enter) var(--ease-smooth) both;
+  will-change: transform, opacity;
+}
+
+.motion-screen-exit {
+  animation: gudgeon-screen-out var(--duration-exit) var(--ease-smooth) both;
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+.motion-backdrop-enter {
+  animation: gudgeon-backdrop-in 240ms var(--ease-smooth) both;
+  will-change: opacity;
+}
+
+.motion-backdrop-exit {
+  animation: gudgeon-backdrop-out var(--duration-exit) var(--ease-smooth) both;
+  will-change: opacity;
+  pointer-events: none;
+}
+
+.motion-modal-enter {
+  animation: gudgeon-modal-in var(--duration-enter) var(--ease-smooth) both;
+  will-change: transform, opacity;
+}
+
+.motion-modal-exit {
+  animation: gudgeon-modal-out var(--duration-exit) var(--ease-smooth) both;
+  will-change: transform, opacity;
+}
+
+.motion-sidebar {
+  transition: width 280ms var(--ease-smooth), transform 280ms var(--ease-smooth);
+  will-change: width, transform;
+}
+
+.motion-ui {
+  transition:
+    color var(--duration-ui) var(--ease-smooth),
+    background-color var(--duration-ui) var(--ease-smooth),
+    border-color var(--duration-ui) var(--ease-smooth),
+    opacity var(--duration-ui) var(--ease-smooth),
+    transform var(--duration-ui) var(--ease-smooth),
+    translate var(--duration-ui) var(--ease-smooth),
+    scale var(--duration-ui) var(--ease-smooth),
+    box-shadow var(--duration-ui) var(--ease-smooth);
+}
+
+.motion-tooltip {
+  opacity: 0;
+  transform: translate3d(-6px, -50%, 0) scale(0.96);
+  transition:
+    opacity 200ms cubic-bezier(0.4, 0, 0.2, 1),
+    transform 200ms cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: opacity, transform;
+}
+
+.group:hover > .motion-tooltip,
+.group:focus-visible > .motion-tooltip {
+  opacity: 1;
+  transform: translate3d(0, -50%, 0) scale(1);
+  transition:
+    opacity 240ms var(--ease-smooth),
+    transform 240ms var(--ease-smooth);
+}
+
+.motion-accordion {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 260ms var(--ease-smooth),
+    opacity 220ms var(--ease-smooth);
+}
+
+.motion-accordion[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.motion-accordion > div {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-screen-enter,
+  .motion-screen-exit,
+  .motion-backdrop-enter,
+  .motion-backdrop-exit,
+  .motion-modal-enter,
+  .motion-modal-exit {
+    animation-duration: 0.01ms !important;
+  }
+
+  .motion-sidebar,
+  .motion-ui,
+  .motion-tooltip,
+  .motion-accordion {
+    transition-duration: 0.01ms !important;
+  }
+}
